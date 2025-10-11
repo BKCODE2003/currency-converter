@@ -11,12 +11,26 @@ function App() {
   const [currencyInfo,setCurrencyInfo]=useState({});
 
   useEffect(() => {
+  const fetchRates = () => {
     fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${from}.json`)
-    .then((res)=>res.json())
-    .then((data)=>{console.log(data); // see the structure
-      setCurrencyInfo(data[from]); })
-    .catch((e)=>console.log("Error: ",e));
-  }, [from])
+      .then((res) => res.json())
+      .then((data) => {
+        console.log(`Rates updated for ${from.toUpperCase()} at ${new Date().toLocaleTimeString()}`);
+        setCurrencyInfo(data[from]);
+      })
+      .catch((e) => console.log("Error fetching data:", e));
+  };
+
+  // Initial fetch
+  fetchRates();
+
+  // Set interval for 5 minutes (300,000 ms)
+  const intervalId = setInterval(fetchRates, 30);
+
+  // Cleanup interval on component unmount or when "from" changes
+  return () => clearInterval(intervalId);
+}, [from]);
+
   
   const swap=()=>{
     setFrom(to)
@@ -60,6 +74,10 @@ function App() {
                         Convert {from.toUpperCase()} to {to.toUpperCase()}
           </button>
           </form>
+          <p className="text-xs text-white text-center mt-2 opacity-70">
+  Exchange rates auto-refresh every 30 ms ⏱️
+</p>
+
           </div>
       </div>    
      </div>
