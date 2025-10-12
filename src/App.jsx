@@ -1,68 +1,97 @@
 import InputBox from './components/InputBox'
 import './App.css'
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import LastUpdated from './components/LastUpdate';
+import { useRates } from './useRates';
 
 function App() {
-  const currencyOptions=[];
-  const [amount,setAmount]=useState(0);
-  const [from,setFrom]=useState('usd');
-  const [to,setTo]=useState('inr');
+  const [amount, setAmount] = useState(0);
+  const [from, setFrom] = useState('usd');
+  const [to, setTo] = useState('inr');
   const [convertedAmount, setConvertedAmount] = useState(0);
-  const [currencyInfo,setCurrencyInfo]=useState({});
 
-  useEffect(() => {
-    fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${from}.json`)
-    .then((res)=>res.json())
-    .then((data)=>{console.log(data); // see the structure
-      setCurrencyInfo(data[from]); })
-    .catch((e)=>console.log("Error: ",e));
-  }, [from])
-  
-  const swap=()=>{
-    setFrom(to)
-    setTo(from)
-    setConvertedAmount(amount)
-    setAmount(convertedAmount)
-  }
+  // Use rates hook to fetch/cache/refresh
+  const { rates, lastUpdated, isStale, usingCache, error, refresh } = useRates(from);
+
+  const currencyInfo = rates || {};
+  const options = Object.keys(currencyInfo);
+
+  const swap = () => {
+    setFrom(to);
+    setTo(from);
+    setConvertedAmount(amount);
+    setAmount(convertedAmount);
+  };
+
   const convert = () => {
-    setConvertedAmount(amount * currencyInfo[to])
-  }
-  const options=Object.keys(currencyInfo);
+    const rate = currencyInfo?.[to] || 0;
+    setConvertedAmount(Number(amount || 0) * Number(rate || 0));
+  };
+
   return (
     <>
-     
-     <div className='w-full h-screen flex flex-wrap justify-center items-center bg-cover bg-no-repeat'         style={{
-            backgroundImage: `url('https://images.pexels.com/photos/3532540/pexels-photo-3532540.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2')`,
-        }}>
-      <div className="w-full">
+      <div
+        className='w-full h-screen flex flex-wrap justify-center items-center bg-cover bg-no-repeat'
+        style={{
+          backgroundImage:
+            `url('https://images.pexels.com/photos/3532540/pexels-photo-3532540.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2')`,
+        }}
+      >
+        <div className="w-full">
           <div className="w-full max-w-md mx-auto border border-gray-60 rounded-lg p-5 backdrop-blur-sm bg-white/30">
-           <form onSubmit={(e) => {
-                        e.preventDefault();
-                        convert()
-                       
-                    }}> 
-          <div className="w-full mb-1">
-          <InputBox label="From" currencyOptions={options} selectCurrency={from} onCurrencyChange={(currency) => setFrom(currency)} amount={amount} onAmountChange={(amount) => setAmount(amount)} />
-          </div>
-          <div className="relative w-full h-0.5">
-              <button
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                convert();
+              }}
+            >
+              <div className="w-full mb-1">
+                <InputBox
+                  label="From"
+                  currencyOptions={options}
+                  selectCurrency={from}
+                  onCurrencyChange={(currency) => setFrom(currency)}
+                  amount={amount}
+                  onAmountChange={(val) => setAmount(val)}
+                />
+              </div>
+
+              <div className="relative w-full h-0.5">
+                <button
                   type="button"
                   className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-white rounded-md bg-blue-600 text-white px-2 py-0.5"
                   onClick={swap}
-              >
+                >
                   swap
+                </button>
+              </div>
+
+              <div className="w-full mt-1 mb-1">
+                <InputBox
+                  label="To"
+                  amountDisable
+                  currencyOptions={options}
+                  selectCurrency={to}
+                  onCurrencyChange={(currency) => setTo(currency)}
+                  amount={convertedAmount}
+                />
+              </div>
+
+              <button type="submit" className="w-full bg-blue-600 text-white px-4 py-3 rounded-lg">
+                Convert {from.toUpperCase()} to {to.toUpperCase()}
               </button>
+
+              <div className="mt-2">
+                <LastUpdated lastUpdated={lastUpdated} usingCache={usingCache} isStale={isStale} />
+                {error && <div style={{ color: '#b91c1c', fontSize: 12 }}>{error}</div>}
+                <button type="button" onClick={refresh} className="mt-2 text-sm text-blue-700 underline">
+                  Refresh now
+                </button>
+              </div>
+            </form>
           </div>
-          <div className="w-full mt-1 mb-1">
-          <InputBox label="To" amountDisable currencyOptions={options} selectCurrency={to} onCurrencyChange={(currency) => setTo(currency)} amount={convertedAmount} />
-          </div>
-          <button type="submit" className="w-full bg-blue-600 text-white px-4 py-3 rounded-lg">
-                        Convert {from.toUpperCase()} to {to.toUpperCase()}
-          </button>
-          </form>
-          </div>
-      </div>    
-     </div>
+        </div>
+      </div>
     </>
   )
 }
